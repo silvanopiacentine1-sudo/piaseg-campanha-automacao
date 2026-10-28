@@ -295,13 +295,31 @@ def resolver_unidade_grupo_producao(df_raw, crosswalk):
     return df_raw[col_grupo].apply(lambda v: crosswalk.get(str(v).strip(), v))
 
 
-def carregar_de_caminho(caminho, crosswalk_grupo_divisao=None):
-    """Aceita um caminho ou uma LISTA de caminhos (arquivos diários do mesmo mês), que são somados."""
+def carregar_de_caminho(caminho, crosswalk_grupo_divisao=None, ano_esperado=None, mes_chave=None):
+    """Aceita um caminho ou uma LISTA de caminhos (arquivos diários do mesmo mês), que são somados.
+
+    Quando `ano_esperado`/`mes_chave` são informados, filtra as linhas pela própria data de
+    "Início de Vigência" em vez de confiar só no nome do arquivo. Descoberto em 2026-10-28:
+    o Quiver vem exportando "RptAnaliseProducao" como um relatório ACUMULADO (ex: um arquivo
+    chamado "Outubro 26.XLS" trazia vendas de Setembro/25 a Novembro/26, só ~93% de fato em
+    Outubro/26) — isso sempre afetou todo mês nessa proporção (~88-93% "certo" em
+    Julho/Agosto/Setembro também), só que ficou grande o suficiente para notar em Outubro.
+    """
     if isinstance(caminho, (list, tuple)):
-        partes = [carregar_de_caminho(c, crosswalk_grupo_divisao) for c in caminho]
+        partes = [carregar_de_caminho(c, crosswalk_grupo_divisao, ano_esperado, mes_chave) for c in caminho]
         return pd.concat(partes, ignore_index=True) if partes else pd.DataFrame()
     df_raw = pd.read_excel(caminho, sheet_name='RptAnaliseProducao', header=0)
     df = mapear_colunas(df_raw)
+    if ano_esperado is not None and mes_chave is not None and 'INICIO_VIGENCIA' in df.columns:
+        mes_num = MESES_ORDEM.index(mes_chave) + 1
+        datas = pd.to_datetime(df['INICIO_VIGENCIA'], errors='coerce')
+        no_mes = (datas.dt.year == ano_esperado) & (datas.dt.month == mes_num)
+        n_fora = int((~no_mes).sum())
+        if n_fora:
+            print(f"AVISO: {os.path.basename(caminho)} tinha {n_fora} linha(s) fora de "
+                  f"{MES_DISPLAY[mes_chave]}/{ano_esperado} (relatório acumulado do Quiver) — descartadas.")
+        df = df[no_mes].reset_index(drop=True)
+        df_raw = df_raw[no_mes].reset_index(drop=True)
     if 'UNIDADE' not in df.columns:
         unidade_resolvida = resolver_unidade_grupo_producao(df_raw, crosswalk_grupo_divisao or {})
         if unidade_resolvida is None:
@@ -471,8 +489,8 @@ def carregar_tudo():
     meses_pulados = []  # [(mes, motivo)]
     for mes in meses_comuns:
         try:
-            df25 = carregar_de_caminho(meses_25[mes], crosswalk)
-            df26 = carregar_de_caminho(meses_26[mes], crosswalk)
+            df25 = carregar_de_caminho(meses_25[mes], crosswalk, ano_esperado=2025, mes_chave=mes)
+            df26 = carregar_de_caminho(meses_26[mes], crosswalk, ano_esperado=2026, mes_chave=mes)
         except ColunaFranqueadoAusente as e:
             meses_pulados.append((mes, str(e)))
             continue
