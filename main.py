@@ -23,7 +23,9 @@ os.environ['PASTA_ARRANCADA_BASE'] = TMP_ROOT
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import drive_sync
-from montar_comparativo import carregar_tudo, gerar_excel, MES_DISPLAY, META_MINIMA, EXCEL_BACKUPS_DIR
+import campanha_2027
+from montar_comparativo import (carregar_tudo, gerar_excel, MES_DISPLAY, META_MINIMA, EXCEL_BACKUPS_DIR,
+                                PASTA_26, ARQUIVO_BACKUP_26)
 
 SCRATCH = os.path.dirname(os.path.abspath(__file__))
 DEPLOY_DIR = os.path.join(TMP_ROOT, 'deploy')
@@ -35,6 +37,16 @@ TEMPLATE_PATH = os.path.join(SCRATCH, 'dashboard_template.html')
 LOGO_LIGHT_B64_PATH = os.path.join(SCRATCH, 'logo_black_gold_b64.txt')
 LOGO_DARK_B64_PATH = os.path.join(SCRATCH, 'logo_gold_b64.txt')
 VERCEL_PROJECT_JSON = os.path.join(SCRATCH, 'vercel_project.json')
+
+# ---- Campanha 2027 (regras novas: seguradoras ouro/prata, trimestres) ----
+TEMPLATE_2027_PATH = os.path.join(SCRATCH, 'dashboard_template_2027.html')
+EXCEL_2027_NOME = 'Comparativo_Campanha_2027.xlsx'
+REGULAMENTO_2027_DEPLOY_NAME = 'regulamento-campanha-2027.pdf'
+# Enquanto não houver venda de 2027, o link público fica EXATAMENTE como sempre foi
+# (só o painel 2025/2026, sem abas). Com dados de 2027, entram as abas e a página
+# inicial passa a ser a de 2027; a de 2026 continua em /2026.html.
+# MOSTRAR_ABA_2027=1 força as abas antes disso (ex: para divulgar as regras).
+ABAS = [('2026', 'Campanha 2025/2026'), ('2027', 'Campanha 2026/2027')]
 
 CONECTIVOS = {'da', 'de', 'do', 'das', 'dos', 'e'}
 
@@ -111,6 +123,76 @@ def gerar_dashboard_html(dados):
             .replace('__LOGO_LIGHT_B64__', logo_light_b64)
             .replace('__LOGO_DARK_B64__', logo_dark_b64))
     return html
+
+
+def gerar_dashboard_2027_html(dados):
+    """Fragmento do painel 2027. O CSS-base vem do template de 2026 (mesma identidade visual,
+    sem duplicar estilo); o template 2026 em si não é alterado."""
+    with open(TEMPLATE_PATH, encoding='utf-8') as f:
+        base_css = re.search(r'<style>(.*?)</style>', f.read(), re.S).group(1)
+    with open(TEMPLATE_2027_PATH, encoding='utf-8') as f:
+        template = f.read()
+    with open(LOGO_LIGHT_B64_PATH, encoding='utf-8') as f:
+        logo_light_b64 = f.read().strip()
+    with open(LOGO_DARK_B64_PATH, encoding='utf-8') as f:
+        logo_dark_b64 = f.read().strip()
+    payload = json.dumps(dados, ensure_ascii=False).replace('</', '<\\/')
+    return (template
+            .replace('/*__BASE_CSS__*/', base_css)
+            .replace('__ANO_BASE__', str(dados['anoBase']))
+            .replace('__ANO__', str(dados['ano']))
+            .replace('__DATA_JSON__', payload)
+            .replace('__LOGO_LIGHT_B64__', logo_light_b64)
+            .replace('__LOGO_DARK_B64__', logo_dark_b64))
+
+
+def injetar_abas(fragmento, ativa):
+    """Coloca a barra de abas (2025/2026 | 2026/2027) no topo da página, sem mexer no resto."""
+    ativo_attr = ' class="is-active" aria-current="page"'
+    links = ''.join(
+        '<a href="%s.html"%s>%s</a>' % (chave, ativo_attr if chave == ativa else '', rotulo)
+        for chave, rotulo in ABAS)
+    barra = ('<style>.year-tabs{display:flex;gap:6px;flex-wrap:wrap;padding:20px 0 0}'
+             '.year-tabs a{font-size:13px;font-weight:600;text-decoration:none;padding:7px 14px;border-radius:100px;'
+             'border:1px solid var(--border);color:var(--ink-secondary);background:var(--surface-card)}'
+             '.year-tabs a:hover{border-color:var(--accent);color:var(--ink-primary)}'
+             '.year-tabs a.is-active{background:var(--ink-primary);border-color:var(--ink-primary);color:var(--surface-page)}'
+             '.year-tabs + .hero{padding-top:32px}</style>'
+             f'<nav class="year-tabs" aria-label="Escolher campanha">{links}</nav>')
+    marcador = '<div class="page">'
+    assert marcador in fragmento, 'template sem <div class="page">'
+    return fragmento.replace(marcador, marcador + '\n' + barra, 1)
+
+
+def processar_2027(service, raiz_id, regulamento_2027_local):
+    """Apura a campanha 2027 (pasta 27/ vs. 26/). Retorna o dicionário do painel ou None
+    se ainda não houver nenhum arquivo de 2027."""
+    meses, dados = campanha_2027.carregar(PASTA_26, ARQUIVO_BACKUP_26,
+                                          campanha_2027.PASTA_27, campanha_2027.ARQUIVO_BACKUP_27)
+    if not meses:
+        return None
+    ap = campanha_2027.apurar(meses, dados)
+    excel = os.path.join(TMP_ROOT, EXCEL_2027_NOME)
+    campanha_2027.gerar_excel(ap, dados, excel, 2027, 2026)
+    try:
+        drive_sync.enviar_arquivo(service, raiz_id, EXCEL_2027_NOME, excel,
+                                  mime_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    except Exception as e:
+        # A conta de serviço não consegue CRIAR arquivo novo no Drive (só atualizar). O arquivo
+        # Comparativo_Campanha_2027.xlsx já foi criado uma vez manualmente; se sumir, recriar.
+        print(f'AVISO: não consegui enviar {EXCEL_2027_NOME} pro Drive — {e}', file=sys.stderr)
+    dados_painel = campanha_2027.montar_dados_dashboard(ap, nome_exibicao, 2027, 2026)
+    dados_painel['regulamentoUrl'] = REGULAMENTO_2027_DEPLOY_NAME if regulamento_2027_local else None
+    return dados_painel
+
+
+def achar_regulamento_2027(service, raiz_id):
+    """Qualquer PDF na pasta raiz com '2027' no nome é o regulamento 2027."""
+    for item in drive_sync.listar_arquivos(service, raiz_id):
+        nome = item['name'].lower()
+        if nome.endswith('.pdf') and '2027' in nome:
+            return item
+    return None
 
 
 def gerar_html_standalone(fragmento, out_path):
@@ -230,6 +312,17 @@ def main():
     drive_sync.baixar_pasta(service, pasta_26['id'], os.path.join(TMP_ROOT, '26'))
     checkpoint(service, raiz_id, 'baixou pasta 26')
 
+    # Campanha 2027: a pasta 27/ é opcional (só existe/tem arquivo a partir de jan/2027).
+    pasta_27 = drive_sync.find_child(service, raiz_id, '27', drive_sync.FOLDER_MIME)
+    if pasta_27:
+        drive_sync.baixar_pasta(service, pasta_27['id'], os.path.join(TMP_ROOT, '27'))
+        checkpoint(service, raiz_id, 'baixou pasta 27')
+    regulamento_2027_local = None
+    reg27 = achar_regulamento_2027(service, raiz_id)
+    if reg27:
+        regulamento_2027_local = os.path.join(TMP_ROOT, 'regulamento_2027.pdf')
+        drive_sync.baixar_arquivo(service, reg27['id'], reg27['mimeType'], regulamento_2027_local)
+
     regulamento_item = drive_sync.find_child(service, raiz_id, REGULAMENTO_NOME_DRIVE)
     regulamento_local = None
     if regulamento_item:
@@ -273,7 +366,26 @@ def main():
     dados_dashboard = montar_dados_dashboard(meses_comuns, comps_mensais, comp_geral)
     dados_dashboard['regulamentoUrl'] = REGULAMENTO_DEPLOY_NAME if regulamento_local else None
     fragmento = gerar_dashboard_html(dados_dashboard)
-    gerar_html_standalone(fragmento, DEPLOY_INDEX)
+
+    dados_2027 = processar_2027(service, raiz_id, regulamento_2027_local)
+    checkpoint(service, raiz_id, f"campanha 2027: {'meses=' + str(dados_2027['meses']) if dados_2027 else 'sem dados ainda'}")
+    if dados_2027 is None and os.environ.get('MOSTRAR_ABA_2027') == '1':
+        dados_2027 = campanha_2027.montar_dados_dashboard(
+            {'meses': [], 'por_mes': {}, 'franqueados': []}, nome_exibicao, 2027, 2026)
+        dados_2027['regulamentoUrl'] = REGULAMENTO_2027_DEPLOY_NAME if regulamento_2027_local else None
+
+    if dados_2027 is None:
+        # Sem 2027: página única, idêntica ao que sempre foi publicado.
+        gerar_html_standalone(fragmento, DEPLOY_INDEX)
+    else:
+        if regulamento_2027_local:
+            shutil.copyfile(regulamento_2027_local, os.path.join(DEPLOY_DIR, REGULAMENTO_2027_DEPLOY_NAME))
+        pagina_2026 = injetar_abas(fragmento, '2026')
+        pagina_2027 = injetar_abas(gerar_dashboard_2027_html(dados_2027), '2027')
+        gerar_html_standalone(pagina_2026, os.path.join(DEPLOY_DIR, '2026.html'))
+        gerar_html_standalone(pagina_2027, os.path.join(DEPLOY_DIR, '2027.html'))
+        inicial = pagina_2027 if dados_2027['meses'] else pagina_2026
+        gerar_html_standalone(inicial, DEPLOY_INDEX)
     checkpoint(service, raiz_id, 'dashboard html gerado, indo pro vercel')
 
     print('Publicando no Vercel...')

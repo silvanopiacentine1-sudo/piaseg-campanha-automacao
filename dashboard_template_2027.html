@@ -1,0 +1,505 @@
+<title>Ranking da Campanha __ANO__ · Piaseg</title>
+<style>
+/*__BASE_CSS__*/
+
+  /* ---------- 2027: extras ---------- */
+  .sim-banner {
+    background: var(--gold-soft);
+    color: var(--gold-ink);
+    border: 1px solid var(--gold);
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 13.5px;
+    margin: 0 0 24px;
+  }
+  .badge-ouro { background: var(--gold-soft); color: var(--gold-ink); }
+  .period-filter { margin-bottom: 12px; }
+  .month-filter.secondary { margin-bottom: 36px; }
+  .month-filter.secondary .chip { font-size: 12.5px; padding: 6px 12px; }
+  .chip[disabled] { opacity: 0.45; cursor: not-allowed; }
+  .chip[disabled]:hover { border-color: var(--border); color: var(--ink-secondary); }
+
+  .empty-state {
+    background: var(--surface-card);
+    border: 1px dashed var(--border);
+    border-radius: 14px;
+    padding: 36px 24px;
+    text-align: center;
+    color: var(--ink-secondary);
+    margin-bottom: 40px;
+  }
+  .empty-state strong { display: block; font-family: var(--font-display); font-size: 20px; color: var(--ink-primary); margin-bottom: 6px; font-weight: 600; }
+
+  .rules-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  .serie-card {
+    background: var(--surface-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .serie-card h3 { margin: 0 0 4px; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  .serie-card p { margin: 0 0 10px; font-size: 12.5px; color: var(--ink-muted); }
+  .serie-tag {
+    display: inline-block; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+    padding: 3px 8px; border-radius: 100px;
+  }
+  .serie-tag.ouro { background: var(--gold-soft); color: var(--gold-ink); border: 1px solid var(--gold); }
+  .serie-tag.prata { background: var(--silver-soft); color: var(--silver-ink); border: 1px solid var(--silver); }
+  .faixas { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .faixas td { padding: 5px 0; border-top: 1px solid var(--border); color: var(--ink-secondary); }
+  .faixas td:last-child { text-align: right; font-weight: 700; color: var(--ink-primary); font-variant-numeric: tabular-nums; }
+  @media (max-width: 720px) { .rules-cols { grid-template-columns: 1fr; } }
+
+  .name-btn {
+    all: unset;
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--ink-primary);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: 6px;
+  }
+  .name-btn:hover { color: var(--accent-strong); }
+  .name-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .name-btn .see {
+    font-size: 11.5px; font-weight: 600; color: var(--accent);
+    border: 1px solid var(--accent-tint-60); border-radius: 100px; padding: 1px 8px;
+    white-space: nowrap;
+  }
+  .podium-name .name-btn { font: inherit; justify-content: center; }
+
+  /* ---------- Detail dialog ---------- */
+  dialog.detail {
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 0;
+    width: min(680px, calc(100vw - 24px));
+    max-height: calc(100vh - 48px);
+    background: var(--surface-page);
+    color: var(--ink-primary);
+    box-shadow: 0 24px 60px -20px rgba(0,0,0,0.45);
+  }
+  dialog.detail::backdrop { background: rgba(16,24,26,0.55); }
+  .detail-head {
+    position: sticky; top: 0; z-index: 2;
+    background: var(--surface-page);
+    padding: 22px 24px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .detail-head-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .detail-head h2 { font-family: var(--font-display); font-weight: 600; font-size: 24px; margin: 2px 0 0; }
+  .detail-close {
+    all: unset; cursor: pointer; width: 34px; height: 34px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; color: var(--ink-secondary);
+    border: 1px solid var(--border); background: var(--surface-card); flex-shrink: 0;
+  }
+  .detail-close:hover { color: var(--ink-primary); border-color: var(--accent); }
+  .detail-months { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px; }
+  .detail-months .chip { font-size: 12.5px; padding: 5px 11px; }
+  .detail-body { padding: 18px 24px 24px; }
+  .detail-summary { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .stat {
+    background: var(--surface-card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
+  }
+  .stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink-muted); font-weight: 600; }
+  .stat-value { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .stat-value.accent { color: var(--accent); }
+  .stat-value small { font-size: 12px; font-weight: 600; color: var(--ink-muted); }
+  @media (max-width: 560px) { .detail-summary { grid-template-columns: 1fr 1fr; } .detail-summary .stat:last-child { grid-column: span 2; } }
+  .alert {
+    border-radius: 12px; padding: 10px 14px; font-size: 13px; margin-bottom: 16px;
+    background: color-mix(in srgb, var(--negative) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--negative) 40%, transparent);
+    color: var(--ink-primary);
+  }
+  .seg-list { display: flex; flex-direction: column; gap: 8px; }
+  .seg-group-title { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-muted); font-weight: 700; margin: 10px 0 2px; }
+  .seg {
+    background: var(--surface-card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
+  }
+  .seg.ouro { border-left: 3px solid var(--gold); }
+  .seg.prata { border-left: 3px solid var(--silver); }
+  .seg-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .seg-name { font-weight: 600; font-size: 14.5px; display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .seg-pts { font-weight: 700; font-variant-numeric: tabular-nums; font-size: 14px; white-space: nowrap; }
+  .seg-pts.muted { color: var(--ink-muted); font-weight: 600; font-size: 12.5px; }
+  .bar {
+    position: relative; height: 8px; border-radius: 100px; background: var(--surface-card-alt);
+    margin: 10px 0 6px; overflow: visible;
+  }
+  .bar-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 100px; }
+  .bar-mark { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink-muted); opacity: 0.55; border-radius: 1px; }
+  .seg-foot { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--ink-secondary); flex-wrap: wrap; }
+  .seg-foot strong { color: var(--ink-primary); font-variant-numeric: tabular-nums; }
+  .legend { font-size: 12px; color: var(--ink-muted); margin-top: 14px; line-height: 1.6; }
+</style>
+
+<div class="page">
+  <header class="hero">
+    <div class="hero-top">
+      <div class="hero-copy">
+        <p class="eyebrow">Campanha de Vendas __ANO__ · Piaseg Franchising</p>
+        <h1>Ranking da Campanha __ANO__</h1>
+      </div>
+      <img class="hero-logo hero-logo-light" src="data:image/png;base64,__LOGO_LIGHT_B64__" alt="Piaseg Seguros">
+      <img class="hero-logo hero-logo-dark" src="data:image/png;base64,__LOGO_DARK_B64__" alt="Piaseg Seguros">
+    </div>
+    <p class="lede">Comparativo de vendas <strong>__ANO__ vs. __ANO_BASE__</strong>, seguradora por seguradora. Clique no nome da sua unidade para ver o atingimento em cada seguradora.</p>
+    <div class="meta-row">
+      <span class="badge badge-muted">Meta mínima R$ 30.000/mês para pontuar</span>
+      <span class="badge badge-ouro">Série Ouro vale pontos em dobro</span>
+    </div>
+  </header>
+
+  <div id="sim-banner"></div>
+
+  <nav class="month-filter period-filter" id="period-filter" aria-label="Selecionar trimestre"></nav>
+  <nav class="month-filter secondary" id="month-filter" aria-label="Selecionar mês"></nav>
+
+  <div id="empty-state"></div>
+  <section class="podium" id="podium" aria-label="Top 3 do período"></section>
+
+  <section class="rules-panel">
+    <h2>Como funciona a pontuação</h2>
+    <p class="rules-notes" style="font-size:13.5px;color:var(--ink-secondary);margin:-6px 0 14px">Cada seguradora pontua separadamente, comparando o mês de __ANO__ com o mesmo mês de __ANO_BASE__. Os pontos do mês são a soma de todas as seguradoras.</p>
+    <div class="rules-cols">
+      <div class="serie-card">
+        <h3><span class="serie-tag ouro">Série Ouro</span> pontos em dobro</h3>
+        <p>Allianz, Bradesco, HDI, Yelum, Porto Seguro e Zurich (incluindo as empresas do grupo, como Azul e Itaú Auto).</p>
+        <table class="faixas">
+          <tr><td>Crescimento acima de 20%</td><td>+10</td></tr>
+          <tr><td>Crescimento de 1% a 20%</td><td>+6</td></tr>
+          <tr><td>Crescimento igual a 0%</td><td>+2</td></tr>
+          <tr><td>Queda</td><td>0</td></tr>
+        </table>
+      </div>
+      <div class="serie-card">
+        <h3><span class="serie-tag prata">Série Prata</span> pontuação normal</h3>
+        <p>Todas as demais seguradoras.</p>
+        <table class="faixas">
+          <tr><td>Crescimento acima de 20%</td><td>+5</td></tr>
+          <tr><td>Crescimento de 1% a 20%</td><td>+3</td></tr>
+          <tr><td>Crescimento igual a 0%</td><td>+1</td></tr>
+          <tr><td>Queda</td><td>0</td></tr>
+        </table>
+      </div>
+    </div>
+    <p class="rules-note"><strong>Seguradora nova</strong> (sem venda no mesmo mês de __ANO_BASE__): vendendo no mínimo <strong>R$ 5.000</strong> no mês, ganha a pontuação máxima (+5 Prata, +10 Ouro).<br>
+    Só pontuam as unidades que venderem no mínimo <strong>R$ 30.000</strong> no mês, somando todas as seguradoras.<br>
+    Apuração por trimestre (1ºT jan–mar · 2ºT abr–jun · 3ºT jul–set · 4ºT out–dez) e no acumulado do ano. Em caso de empate, vence quem teve o maior percentual de crescimento no período.</p>
+    <div id="regulamento-container"></div>
+  </section>
+
+  <section class="table-section" id="table-section">
+    <div class="table-header-row">
+      <h2 id="table-title">Ranking Acumulado</h2>
+      <span class="table-sub" id="table-sub"></span>
+    </div>
+    <div class="table-scroll">
+      <table class="ranking-table" id="ranking-table">
+        <thead>
+          <tr>
+            <th class="col-pos">Pos.</th>
+            <th class="col-name">Unidade</th>
+            <th class="col-num">Pontos</th>
+            <th class="col-num">Variação</th>
+            <th class="col-trend">Evolução mensal</th>
+          </tr>
+        </thead>
+        <tbody id="ranking-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p>Dashboard gerado a partir do comparativo oficial da campanha. Os valores em reais não são exibidos: apenas percentuais e pontos. Dúvidas sobre sua pontuação: fale com o time de Franchising.</p>
+  </footer>
+</div>
+
+<dialog class="detail" id="detail" aria-labelledby="detail-title">
+  <div class="detail-head">
+    <div class="detail-head-top">
+      <div>
+        <p class="eyebrow" style="margin:0">Atingimento por seguradora</p>
+        <h2 id="detail-title"></h2>
+      </div>
+      <button class="detail-close" id="detail-close" aria-label="Fechar">
+        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="detail-months" id="detail-months"></div>
+  </div>
+  <div class="detail-body" id="detail-body"></div>
+</dialog>
+
+<div id="tooltip" role="tooltip"></div>
+
+<script id="dashboard-data" type="application/json">__DATA_JSON__</script>
+<script>
+(function () {
+  const DATA = JSON.parse(document.getElementById('dashboard-data').textContent);
+  const ANO_BASE_CURTO = String(DATA.anoBase).slice(-2);
+  const ANO_CURTO = String(DATA.ano).slice(-2);
+  const meses = DATA.meses;
+  const periodFilter = document.getElementById('period-filter');
+  const monthFilter = document.getElementById('month-filter');
+  const podiumEl = document.getElementById('podium');
+  const bodyEl = document.getElementById('ranking-body');
+  const titleEl = document.getElementById('table-title');
+  const subEl = document.getElementById('table-sub');
+  const tooltip = document.getElementById('tooltip');
+  const dialog = document.getElementById('detail');
+  let currentKey = 'geral';
+
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const maxMes = Math.max(1, ...DATA.ranking.flatMap(r => r.meses.map(m => m.pontos)));
+
+  function pointsColor(pts, ref) {
+    const r = pts / Math.max(1, ref);
+    if (pts <= 0) return { bg: 'transparent', fg: 'var(--ink-muted)' };
+    if (r >= 0.66) return { bg: 'var(--accent)', fg: '#fff' };
+    if (r >= 0.33) return { bg: 'var(--accent-tint-60)', fg: '#0d2d27' };
+    return { bg: 'var(--accent-tint-25)', fg: 'var(--accent-strong)' };
+  }
+
+  function deltaHtml(varPct, novoTxt) {
+    if (varPct === null || varPct === undefined) return `<span class="delta flat">${novoTxt || 'novo'}</span>`;
+    const cls = varPct > 0 ? 'up' : (varPct < 0 ? 'down' : 'flat');
+    const arrow = varPct > 0
+      ? '<svg viewBox="0 0 10 10"><path d="M5 1 L9 8 L1 8 Z" fill="currentColor"/></svg>'
+      : (varPct < 0 ? '<svg viewBox="0 0 10 10"><path d="M5 9 L1 2 L9 2 Z" fill="currentColor"/></svg>' : '');
+    const txt = varPct > 999 ? '+999%' : `${varPct > 0 ? '+' : ''}${varPct.toFixed(1)}%`;
+    return `<span class="delta ${cls}">${arrow}${txt}</span>`;
+  }
+
+  function getEntry(item, key) {
+    if (key === 'geral') return { pontos: item.pontos, varPct: item.varPct };
+    if (key.startsWith('T')) return item.tri[key] || { pontos: 0, varPct: null };
+    const m = item.meses.find(x => x.mes === key);
+    return m ? { pontos: m.pontos, varPct: m.varPct } : { pontos: 0, varPct: null };
+  }
+
+  function computeRanking(key) {
+    const arr = DATA.ranking.map(item => Object.assign({}, item, { _e: getEntry(item, key) }));
+    arr.sort((a, b) => {
+      if (b._e.pontos !== a._e.pontos) return b._e.pontos - a._e.pontos;
+      const av = a._e.varPct == null ? Infinity : a._e.varPct;
+      const bv = b._e.varPct == null ? Infinity : b._e.varPct;
+      return bv - av;
+    });
+    arr.forEach((it, i) => { it._pos = i + 1; });
+    return arr;
+  }
+
+  const MEDAL_CFG = {
+    1: { face: 'var(--gold)', soft: 'var(--gold-soft)', ink: 'var(--gold-ink)', size: 68 },
+    2: { face: 'var(--silver)', soft: 'var(--silver-soft)', ink: 'var(--silver-ink)', size: 54 },
+    3: { face: 'var(--bronze)', soft: 'var(--bronze-soft)', ink: 'var(--bronze-ink)', size: 44 },
+  };
+  function medalSvg(rank) {
+    const c = MEDAL_CFG[rank];
+    return `<svg class="medal-icon" width="${c.size}" height="${c.size}" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+        <circle cx="32" cy="32" r="26" fill="${c.soft}" stroke="${c.face}" stroke-width="3"/>
+        <circle cx="32" cy="32" r="18.5" fill="none" stroke="${c.face}" stroke-width="1.5" opacity="0.55"/>
+        <text x="32" y="39.5" text-anchor="middle" font-family="var(--font-display)" font-weight="700" font-size="20" fill="${c.ink}">${rank}</text>
+      </svg>`;
+  }
+
+  function nameButton(item, withHint) {
+    const idx = DATA.ranking.indexOf(DATA.ranking.find(r => r.nome === item.nome));
+    return `<button class="name-btn" data-idx="${idx}">${esc(item.nome)}${withHint ? '<span class="see">ver seguradoras</span>' : ''}</button>`;
+  }
+
+  function renderPodium(arr) {
+    podiumEl.innerHTML = arr.slice(0, 3).map((item, i) => `
+        <div class="podium-card" data-rank="${i + 1}">
+          ${medalSvg(i + 1)}
+          <p class="podium-name">${nameButton(item, false)}</p>
+          <p class="podium-points">${item._e.pontos}</p>
+          <p class="podium-points-label">pontos</p>
+          <p class="podium-sub">${deltaHtml(item._e.varPct)}</p>
+        </div>`).join('');
+  }
+
+  function sparkline(item, key) {
+    return `<div class="spark">` + item.meses.map(m => {
+      const h = Math.max(6, (m.pontos / maxMes) * 100);
+      return `<div class="spark-bar${key === m.mes ? ' active' : ''}" style="height:${h}%" tabindex="0" data-mes="${m.mes}" data-pontos="${m.pontos}"></div>`;
+    }).join('') + `</div>`;
+  }
+
+  function renderTable(arr, key) {
+    const ref = Math.max(1, ...arr.map(a => a._e.pontos));
+    bodyEl.innerHTML = arr.map(item => {
+      const pc = pointsColor(item._e.pontos, ref);
+      return `<tr>
+          <td class="col-pos"><span class="pos-num${item._pos <= 3 ? ' top3' : ''}">${item._pos}º</span></td>
+          <td class="name-cell">${nameButton(item, true)}</td>
+          <td class="col-num"><span class="points-pill" style="background:${pc.bg};color:${pc.fg}">${item._e.pontos}</span></td>
+          <td class="col-num">${deltaHtml(item._e.varPct)}</td>
+          <td class="col-trend">${sparkline(item, key)}</td>
+        </tr>`;
+    }).join('');
+  }
+
+  function render(key) {
+    currentKey = key;
+    const arr = computeRanking(key);
+    renderPodium(arr);
+    renderTable(arr, key);
+    const tri = DATA.trimestres.find(t => t.key === key);
+    if (key === 'geral') {
+      titleEl.textContent = 'Ranking Acumulado';
+      subEl.textContent = `Soma de pontos de ${meses[0]} a ${meses[meses.length - 1]}/${ANO_CURTO}`;
+    } else if (tri) {
+      titleEl.textContent = `Ranking — ${tri.label}`;
+      const comDados = tri.meses.filter(m => meses.includes(m));
+      subEl.textContent = `Soma de pontos de ${comDados.join(', ')}/${ANO_CURTO}` + (comDados.length < 3 ? ' (parcial)' : '');
+    } else {
+      titleEl.textContent = `Ranking — ${key}`;
+      subEl.textContent = `Pontuação apenas de ${key}/${ANO_CURTO}`;
+    }
+    periodFilter.querySelectorAll('.chip').forEach(c => c.classList.toggle('is-active', c.dataset.key === key));
+    monthFilter.querySelectorAll('.chip').forEach(c => c.classList.toggle('is-active', c.dataset.key === key));
+  }
+
+  function buildFilters() {
+    const periodos = [{ key: 'geral', label: 'Acumulado', ok: true }].concat(
+      DATA.trimestres.map(t => ({ key: t.key, label: t.label.replace('Trimestre', 'Tri'), ok: t.temDados })));
+    periodFilter.innerHTML = periodos.map(p =>
+      `<button class="chip" data-key="${p.key}"${p.ok ? '' : ' disabled title="Ainda sem dados"'}>${p.label}</button>`).join('');
+    monthFilter.innerHTML = meses.map(m => `<button class="chip" data-key="${m}">${m.slice(0, 3)}</button>`).join('');
+    [periodFilter, monthFilter].forEach(el => el.addEventListener('click', e => {
+      const b = e.target.closest('.chip');
+      if (b && !b.disabled) render(b.dataset.key);
+    }));
+  }
+
+  // ---------- Detalhe por seguradora ----------
+  let detailIdx = null, detailMes = null;
+
+  function barHtml(s) {
+    if (s.nova) {
+      const w = Math.min(100, s.atingPct);
+      const color = w >= 100 ? 'var(--accent)' : 'var(--accent-tint-60)';
+      return `<div class="bar"><div class="bar-fill" style="width:${w}%;background:${color}"></div></div>`;
+    }
+    const escala = 150;
+    const w = Math.min(100, (s.atingPct / escala) * 100);
+    const color = s.atingPct > 120 ? 'var(--accent)' : (s.atingPct > 100 ? 'var(--accent-tint-60)' : (s.atingPct === 100 ? 'var(--accent-tint-25)' : 'var(--negative)'));
+    return `<div class="bar"><div class="bar-fill" style="width:${w}%;background:${color}"></div>
+      <span class="bar-mark" style="left:${100 / escala * 100}%" title="100%: igual a ${ANO_BASE_CURTO}"></span>
+      <span class="bar-mark" style="left:${120 / escala * 100}%" title="120%: faixa máxima"></span></div>`;
+  }
+
+  function segHtml(s, mes, abaixoMeta) {
+    const pts = abaixoMeta
+      ? `<span class="seg-pts muted">${s.pontosPotencial > 0 ? 'valeria +' + s.pontosPotencial : '0 pts'}</span>`
+      : `<span class="seg-pts" style="color:${s.pontos > 0 ? 'var(--accent)' : 'var(--ink-muted)'}">${s.pontos > 0 ? '+' : ''}${s.pontos} pts</span>`;
+    let foot;
+    if (s.nova) {
+      foot = `<span>Seguradora nova · <strong>${s.atingPct >= 100 ? 'mínimo de R$ 5 mil atingido' : s.atingPct + '% do mínimo de R$ 5 mil'}</strong></span><span>sem venda em ${mes.slice(0, 3).toLowerCase()}/${ANO_BASE_CURTO}</span>`;
+    } else {
+      foot = `<span><strong>${s.atingPct > 999 ? 'mais de 999%' : s.atingPct + '%'}</strong> do realizado em ${mes.slice(0, 3).toLowerCase()}/${ANO_BASE_CURTO}</span><span>${deltaHtml(s.varPct)}</span>`;
+    }
+    return `<div class="seg ${s.serie}">
+        <div class="seg-top"><span class="seg-name">${esc(s.nome)} <span class="serie-tag ${s.serie}">${s.serie}</span></span>${pts}</div>
+        ${barHtml(s)}
+        <div class="seg-foot">${foot}</div>
+      </div>`;
+  }
+
+  function renderDetail() {
+    const item = DATA.ranking[detailIdx];
+    document.getElementById('detail-title').textContent = item.nome;
+    document.getElementById('detail-months').innerHTML = item.meses.map(m =>
+      `<button class="chip${m.mes === detailMes ? ' is-active' : ''}" data-mes="${m.mes}">${m.mes.slice(0, 3)}</button>`).join('');
+    const m = item.meses.find(x => x.mes === detailMes);
+    const body = document.getElementById('detail-body');
+    if (!m || m.semDados || !m.seguradoras.length) {
+      body.innerHTML = `<p style="color:var(--ink-secondary)">Sem vendas registradas em ${detailMes}/${ANO_CURTO} até agora.</p>`;
+      return;
+    }
+    const ouro = m.seguradoras.filter(s => s.serie === 'ouro');
+    const prata = m.seguradoras.filter(s => s.serie !== 'ouro');
+    body.innerHTML = `
+      <div class="detail-summary">
+        <div class="stat"><div class="stat-label">Pontos em ${m.mes.slice(0, 3).toLowerCase()}</div><div class="stat-value accent">${m.pontos}</div></div>
+        <div class="stat"><div class="stat-label">Crescimento total</div><div class="stat-value" style="font-size:18px">${deltaHtml(m.varPct)}</div></div>
+        <div class="stat"><div class="stat-label">Meta mínima R$ 30 mil</div><div class="stat-value">${m.abaixoMeta ? m.metaMinPct + '%' : '✓ <small>atingida</small>'}</div></div>
+      </div>
+      ${m.abaixoMeta ? `<div class="alert">A unidade ainda não atingiu a meta mínima de R$ 30 mil no mês (${m.metaMinPct}%). Os pontos de cada seguradora são liberados quando a meta é atingida: abaixo aparece quanto cada uma <strong>valeria</strong>.</div>` : ''}
+      <div class="seg-list">
+        ${ouro.length ? `<div class="seg-group-title">Série Ouro · pontos em dobro</div>` + ouro.map(s => segHtml(s, m.mes, m.abaixoMeta)).join('') : ''}
+        ${prata.length ? `<div class="seg-group-title">Série Prata</div>` + prata.map(s => segHtml(s, m.mes, m.abaixoMeta)).join('') : ''}
+      </div>
+      <p class="legend">Atingimento = venda do mês em ${DATA.ano} ÷ venda do mesmo mês em ${DATA.anoBase}, na mesma seguradora. 100% = repetiu ${DATA.anoBase}; acima de 120% = faixa máxima de pontos. As marcas na barra indicam 100% e 120%.</p>`;
+  }
+
+  function openDetail(idx) {
+    detailIdx = idx;
+    const item = DATA.ranking[idx];
+    const comDados = item.meses.filter(m => !m.semDados).map(m => m.mes);
+    detailMes = meses.includes(currentKey) ? currentKey : (comDados[comDados.length - 1] || meses[meses.length - 1]);
+    renderDetail();
+    if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
+    dialog.querySelector('.detail-body').scrollTop = 0;
+  }
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.name-btn');
+    if (b) openDetail(Number(b.dataset.idx));
+  });
+  document.getElementById('detail-months').addEventListener('click', e => {
+    const b = e.target.closest('.chip');
+    if (!b) return;
+    detailMes = b.dataset.mes;
+    renderDetail();
+  });
+  document.getElementById('detail-close').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+
+  function setupTooltip() {
+    document.addEventListener('mouseover', e => {
+      const bar = e.target.closest('.spark-bar');
+      if (!bar) return;
+      tooltip.innerHTML = `<strong>${bar.dataset.mes}</strong> · ${bar.dataset.pontos} pts`;
+      tooltip.classList.add('visible');
+    });
+    document.addEventListener('mousemove', e => {
+      if (!tooltip.classList.contains('visible')) return;
+      tooltip.style.left = e.clientX + 'px';
+      tooltip.style.top = (e.clientY - 10) + 'px';
+    });
+    document.addEventListener('mouseout', e => {
+      if (e.target.closest('.spark-bar')) tooltip.classList.remove('visible');
+    });
+  }
+
+  function renderRegulamentoLink() {
+    if (!DATA.regulamentoUrl) return;
+    document.getElementById('regulamento-container').innerHTML = `
+      <a class="regulamento-link" href="${DATA.regulamentoUrl}" download>
+        <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 2v10m0 0l-4-4m4 4l4-4M4 16h12" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Baixar regulamento ${DATA.ano} (PDF)
+      </a>`;
+  }
+
+  if (DATA.simulacao) {
+    document.getElementById('sim-banner').innerHTML =
+      `<div class="sim-banner"><strong>Simulação para conferência:</strong> ${esc(DATA.simulacao)}</div>`;
+  }
+  renderRegulamentoLink();
+  if (!DATA.ranking.length) {
+    document.getElementById('empty-state').innerHTML =
+      `<div class="empty-state"><strong>A campanha ${DATA.ano} começa em janeiro</strong>O ranking aparece aqui assim que as primeiras vendas de ${DATA.ano} forem lançadas.</div>`;
+    document.getElementById('table-section').style.display = 'none';
+    periodFilter.style.display = monthFilter.style.display = 'none';
+    return;
+  }
+  buildFilters();
+  setupTooltip();
+  render('geral');
+})();
+</script>
