@@ -131,11 +131,13 @@ def calcular_mes(df_base, df_atual):
         for _, r in linhas.iterrows():
             base, atual = float(r['BASE']), float(r['ATUAL'])
             mult = MULTIPLICADOR_OURO if r['SERIE'] == 'ouro' else 1
-            nova = base <= 0
+            # Base abaixo de R$ 5 mil (inclusive sem venda) = mesma regra da seguradora nova
+            # (decisão do usuário em 2026-12-04): evita % absurdos sobre bases minúsculas.
+            nova = base < META_MINIMA_SEGURADORA_NOVA
             if nova:
                 if atual <= 0:
-                    continue  # nem base nem venda: não aparece
-                var = None
+                    continue  # sem venda no mês corrente numa seguradora sem base relevante: não aparece
+                var = (atual - base) / base if base > 0 else None  # só informativo (Excel)
                 pts_faixa = 5 if atual >= META_MINIMA_SEGURADORA_NOVA else 0
                 ating = atual / META_MINIMA_SEGURADORA_NOVA
             else:
@@ -249,7 +251,8 @@ def montar_dados_dashboard(ap, nome_exibicao, ano, ano_base, simulacao=False):
                     'nome': s['seguradora'],
                     'serie': s['serie'],
                     'nova': s['nova'],
-                    'varPct': _pct(s['var']),
+                    'varPct': None if s['nova'] else _pct(s['var']),
+                    'semVendaBase': s['base'] <= 0,
                     # nova: % do mínimo de R$ 5 mil, limitado a 100% (acima disso revelaria o valor)
                     'atingPct': round(min(s['ating'], 1) * 100) if s['nova'] else round(s['ating'] * 100),
                     'pontos': int(s['pontos']),
@@ -351,7 +354,7 @@ def gerar_excel(ap, dados, out_path, ano, ano_base):
             for s in c['seguradoras']:
                 obs = []
                 if s['nova']:
-                    obs.append(f"Sem venda em {sufixo}/{ab}: mínimo R$ {META_MINIMA_SEGURADORA_NOVA:,.0f}".replace(',', '.'))
+                    obs.append(f"Venda em {sufixo}/{ab} abaixo de R$ 5.000 (ou sem venda): precisa de no mínimo R$ 5.000; atingindo, pontuação máxima")
                 if c['abaixo_meta']:
                     obs.append('Unidade abaixo da meta mínima do mês (pontos zerados)')
                 ws.append([u, s['seguradora'], s['serie'].capitalize(), s['base'], s['atual'], s['var'],

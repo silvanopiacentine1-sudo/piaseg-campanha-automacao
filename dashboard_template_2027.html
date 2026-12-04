@@ -185,7 +185,7 @@
         </table>
       </div>
     </div>
-    <p class="rules-note"><strong>Seguradora nova</strong> (sem venda no mesmo mês de __ANO_BASE__): vendendo no mínimo <strong>R$ 5.000</strong> no mês, ganha a pontuação máxima (+5 Prata, +10 Ouro).<br>
+    <p class="rules-note"><strong>Seguradora nova ou com venda abaixo de R$ 5.000</strong> no mesmo mês de __ANO_BASE__: vendendo no mínimo <strong>R$ 5.000</strong> no mês, ganha a pontuação máxima (+5 Prata, +10 Ouro).<br>
     Só pontuam as unidades que venderem no mínimo <strong>R$ 30.000</strong> no mês, somando todas as seguradoras.<br>
     Apuração por trimestre (1ºT jan–mar · 2ºT abr–jun · 3ºT jul–set · 4ºT out–dez) e no acumulado do ano. Em caso de empate, vence quem teve o maior percentual de crescimento no período.</p>
     <div id="regulamento-container"></div>
@@ -399,7 +399,7 @@
       : `<span class="seg-pts" style="color:${s.pontos > 0 ? 'var(--accent)' : 'var(--ink-muted)'}">${s.pontos > 0 ? '+' : ''}${s.pontos} pts</span>`;
     let foot;
     if (s.nova) {
-      foot = `<span>Seguradora nova · <strong>${s.atingPct >= 100 ? 'mínimo de R$ 5 mil atingido' : s.atingPct + '% do mínimo de R$ 5 mil'}</strong></span><span>sem venda em ${mes.slice(0, 3).toLowerCase()}/${ANO_BASE_CURTO}</span>`;
+      foot = `<span><strong>${s.atingPct >= 100 ? 'Mínimo de R$ 5 mil atingido' : s.atingPct + '% do mínimo de R$ 5 mil'}</strong></span><span>${s.semVendaBase ? 'sem venda' : 'venda abaixo de R$ 5 mil'} em ${mes.slice(0, 3).toLowerCase()}/${ANO_BASE_CURTO}</span>`;
     } else {
       foot = `<span><strong>${s.atingPct > 999 ? 'mais de 999%' : s.atingPct + '%'}</strong> do realizado em ${mes.slice(0, 3).toLowerCase()}/${ANO_BASE_CURTO}</span><span>${deltaHtml(s.varPct)}</span>`;
     }
