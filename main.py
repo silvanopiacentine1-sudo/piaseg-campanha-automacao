@@ -42,6 +42,10 @@ VERCEL_PROJECT_JSON = os.path.join(SCRATCH, 'vercel_project.json')
 TEMPLATE_2027_PATH = os.path.join(SCRATCH, 'dashboard_template_2027.html')
 EXCEL_2027_NOME = 'Comparativo_Campanha_2027.xlsx'
 REGULAMENTO_2027_DEPLOY_NAME = 'regulamento-campanha-2027.pdf'
+# API de penalidades + página interna (/interno.html), copiadas em TODO deploy (senão o
+# deploy diário apagaria as funções). Penalidades ficam no Postgres piaseg-leads-db.
+SITE_DIR = os.path.join(SCRATCH, 'site')
+PENALIDADES_URL = 'https://piaseg-campanha-dashboard.vercel.app/api/penalidades'
 # Enquanto não houver venda de 2027, o link público fica EXATAMENTE como sempre foi
 # (só o painel 2025/2026, sem abas). Com dados de 2027, entram as abas e a página
 # inicial passa a ser a de 2027; a de 2026 continua em /2026.html.
@@ -172,8 +176,9 @@ def processar_2027(service, raiz_id, regulamento_2027_local):
     if not meses:
         return None
     ap = campanha_2027.apurar(meses, dados)
+    penalidades = campanha_2027.buscar_penalidades(PENALIDADES_URL, 2027)
     excel = os.path.join(TMP_ROOT, EXCEL_2027_NOME)
-    campanha_2027.gerar_excel(ap, dados, excel, 2027, 2026)
+    campanha_2027.gerar_excel(ap, dados, excel, 2027, 2026, penalidades, nome_exibicao)
     try:
         drive_sync.enviar_arquivo(service, raiz_id, EXCEL_2027_NOME, excel,
                                   mime_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
@@ -181,7 +186,7 @@ def processar_2027(service, raiz_id, regulamento_2027_local):
         # A conta de serviço não consegue CRIAR arquivo novo no Drive (só atualizar). O arquivo
         # Comparativo_Campanha_2027.xlsx já foi criado uma vez manualmente; se sumir, recriar.
         print(f'AVISO: não consegui enviar {EXCEL_2027_NOME} pro Drive — {e}', file=sys.stderr)
-    dados_painel = campanha_2027.montar_dados_dashboard(ap, nome_exibicao, 2027, 2026)
+    dados_painel = campanha_2027.montar_dados_dashboard(ap, nome_exibicao, 2027, 2026, penalidades=penalidades)
     dados_painel['regulamentoUrl'] = REGULAMENTO_2027_DEPLOY_NAME if regulamento_2027_local else None
     return dados_painel
 
@@ -360,6 +365,7 @@ def main():
     # de verdade, se um dia for importante: mover a pasta pra um Shared Drive).
 
     os.makedirs(DEPLOY_DIR, exist_ok=True)
+    shutil.copytree(SITE_DIR, DEPLOY_DIR, dirs_exist_ok=True)
     if regulamento_local:
         shutil.copyfile(regulamento_local, os.path.join(DEPLOY_DIR, REGULAMENTO_DEPLOY_NAME))
 
@@ -386,6 +392,10 @@ def main():
         gerar_html_standalone(pagina_2027, os.path.join(DEPLOY_DIR, '2027.html'))
         inicial = pagina_2027 if dados_2027['meses'] else pagina_2026
         gerar_html_standalone(inicial, DEPLOY_INDEX)
+    # lista de unidades para o acesso interno (nome igual ao do ranking)
+    nomes = [r['nome'] for r in (dados_2027['ranking'] if dados_2027 and dados_2027['ranking'] else dados_dashboard['ranking'])]
+    with open(os.path.join(DEPLOY_DIR, 'unidades.json'), 'w', encoding='utf-8') as f:
+        json.dump(sorted(nomes), f, ensure_ascii=False)
     checkpoint(service, raiz_id, 'dashboard html gerado, indo pro vercel')
 
     print('Publicando no Vercel...')

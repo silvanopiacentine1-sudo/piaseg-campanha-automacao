@@ -132,6 +132,10 @@
   .bar-mark { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink-muted); opacity: 0.55; border-radius: 1px; }
   .seg-foot { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--ink-secondary); flex-wrap: wrap; }
   .seg-foot strong { color: var(--ink-primary); font-variant-numeric: tabular-nums; }
+  .pen-cell { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--negative); }
+  .pen-cell.zero { color: var(--ink-muted); font-weight: 500; }
+  .num-plain { font-variant-numeric: tabular-nums; color: var(--ink-secondary); font-weight: 600; }
+  .podium-pen { font-size: 12px; color: var(--negative); margin: -8px 0 10px; font-variant-numeric: tabular-nums; }
   .legend { font-size: 12px; color: var(--ink-muted); margin-top: 14px; line-height: 1.6; }
 </style>
 
@@ -166,7 +170,7 @@
     <div class="rules-cols">
       <div class="serie-card">
         <h3><span class="serie-tag ouro">Série Ouro</span> pontos em dobro</h3>
-        <p>Allianz, Bradesco, HDI, Yelum, Porto Seguro e Zurich (incluindo as empresas do grupo, como Azul e Itaú Auto).</p>
+        <p>Allianz, Bradesco, HDI, Yelum, Porto Seguro e Zurich (incluindo as empresas do grupo: Azul e Itaú contam como Porto Seguro).</p>
         <table class="faixas">
           <tr><td>Crescimento acima de 20%</td><td>+10</td></tr>
           <tr><td>Crescimento de 1% a 20%</td><td>+6</td></tr>
@@ -187,7 +191,8 @@
     </div>
     <p class="rules-note"><strong>Seguradora nova ou com venda abaixo de R$ 5.000</strong> no mesmo mês de __ANO_BASE__: vendendo no mínimo <strong>R$ 5.000</strong> no mês, ganha a pontuação máxima (+5 Prata, +10 Ouro).<br>
     Só pontuam as unidades que venderem no mínimo <strong>R$ 30.000</strong> no mês, somando todas as seguradoras.<br>
-    Apuração por trimestre (1ºT jan–mar · 2ºT abr–jun · 3ºT jul–set · 4ºT out–dez) e no acumulado do ano. Em caso de empate, vence quem teve o maior percentual de crescimento no período.</p>
+    Apuração por trimestre (1ºT jan–mar · 2ºT abr–jun · 3ºT jul–set · 4ºT out–dez) e no acumulado do ano. Em caso de empate, vence quem teve o maior percentual de crescimento no período.<br>
+    <strong>Penalidades</strong> são lançadas pela organização da campanha e descontadas dos pontos: o ranking considera o <strong>Saldo</strong> (Pontos − Penalidades).</p>
     <div id="regulamento-container"></div>
   </section>
 
@@ -203,6 +208,8 @@
             <th class="col-pos">Pos.</th>
             <th class="col-name">Unidade</th>
             <th class="col-num">Pontos</th>
+            <th class="col-num">Penalidades</th>
+            <th class="col-num">Saldo</th>
             <th class="col-num">Variação</th>
             <th class="col-trend">Evolução mensal</th>
           </tr>
@@ -253,6 +260,15 @@
   let currentKey = 'geral';
 
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let PEN = DATA.penalidades || [];
+  function penalidade(nome, key) {
+    let mesesKey;
+    if (key === 'geral') mesesKey = null;
+    else if (key.startsWith('T')) mesesKey = (DATA.trimestres.find(t => t.key === key) || { meses: [] }).meses;
+    else mesesKey = [key];
+    return PEN.filter(p => p.unidade === nome && (!mesesKey || mesesKey.includes(p.mes)))
+              .reduce((s, p) => s + p.pontos, 0);
+  }
   const maxMes = Math.max(1, ...DATA.ranking.flatMap(r => r.meses.map(m => m.pontos)));
 
   function pointsColor(pts, ref) {
@@ -274,16 +290,21 @@
   }
 
   function getEntry(item, key) {
-    if (key === 'geral') return { pontos: item.pontos, varPct: item.varPct };
-    if (key.startsWith('T')) return item.tri[key] || { pontos: 0, varPct: null };
-    const m = item.meses.find(x => x.mes === key);
-    return m ? { pontos: m.pontos, varPct: m.varPct } : { pontos: 0, varPct: null };
+    let e;
+    if (key === 'geral') e = { pontos: item.pontos, varPct: item.varPct };
+    else if (key.startsWith('T')) e = item.tri[key] || { pontos: 0, varPct: null };
+    else {
+      const m = item.meses.find(x => x.mes === key);
+      e = m ? { pontos: m.pontos, varPct: m.varPct } : { pontos: 0, varPct: null };
+    }
+    const pen = penalidade(item.nome, key);
+    return { pontos: e.pontos, varPct: e.varPct, pen, saldo: e.pontos - pen };
   }
 
   function computeRanking(key) {
     const arr = DATA.ranking.map(item => Object.assign({}, item, { _e: getEntry(item, key) }));
     arr.sort((a, b) => {
-      if (b._e.pontos !== a._e.pontos) return b._e.pontos - a._e.pontos;
+      if (b._e.saldo !== a._e.saldo) return b._e.saldo - a._e.saldo;
       const av = a._e.varPct == null ? Infinity : a._e.varPct;
       const bv = b._e.varPct == null ? Infinity : b._e.varPct;
       return bv - av;
@@ -316,8 +337,9 @@
         <div class="podium-card" data-rank="${i + 1}">
           ${medalSvg(i + 1)}
           <p class="podium-name">${nameButton(item, false)}</p>
-          <p class="podium-points">${item._e.pontos}</p>
-          <p class="podium-points-label">pontos</p>
+          <p class="podium-points">${item._e.saldo}</p>
+          <p class="podium-points-label">saldo de pontos</p>
+          ${item._e.pen ? `<p class="podium-pen">${item._e.pontos} pts − ${item._e.pen} de penalidade</p>` : ''}
           <p class="podium-sub">${deltaHtml(item._e.varPct)}</p>
         </div>`).join('');
   }
@@ -330,13 +352,15 @@
   }
 
   function renderTable(arr, key) {
-    const ref = Math.max(1, ...arr.map(a => a._e.pontos));
+    const ref = Math.max(1, ...arr.map(a => a._e.saldo));
     bodyEl.innerHTML = arr.map(item => {
-      const pc = pointsColor(item._e.pontos, ref);
+      const pc = pointsColor(item._e.saldo, ref);
       return `<tr>
           <td class="col-pos"><span class="pos-num${item._pos <= 3 ? ' top3' : ''}">${item._pos}º</span></td>
           <td class="name-cell">${nameButton(item, true)}</td>
-          <td class="col-num"><span class="points-pill" style="background:${pc.bg};color:${pc.fg}">${item._e.pontos}</span></td>
+          <td class="col-num"><span class="num-plain">${item._e.pontos}</span></td>
+          <td class="col-num"><span class="pen-cell${item._e.pen ? '' : ' zero'}">${item._e.pen ? '−' + item._e.pen : '0'}</span></td>
+          <td class="col-num"><span class="points-pill" style="background:${pc.bg};color:${pc.fg}">${item._e.saldo}</span></td>
           <td class="col-num">${deltaHtml(item._e.varPct)}</td>
           <td class="col-trend">${sparkline(item, key)}</td>
         </tr>`;
@@ -351,14 +375,14 @@
     const tri = DATA.trimestres.find(t => t.key === key);
     if (key === 'geral') {
       titleEl.textContent = 'Ranking Acumulado';
-      subEl.textContent = `Soma de pontos de ${meses[0]} a ${meses[meses.length - 1]}/${ANO_CURTO}`;
+      subEl.textContent = `Saldo de pontos de ${meses[0]} a ${meses[meses.length - 1]}/${ANO_CURTO}`;
     } else if (tri) {
       titleEl.textContent = `Ranking — ${tri.label}`;
       const comDados = tri.meses.filter(m => meses.includes(m));
-      subEl.textContent = `Soma de pontos de ${comDados.join(', ')}/${ANO_CURTO}` + (comDados.length < 3 ? ' (parcial)' : '');
+      subEl.textContent = `Saldo de pontos de ${comDados.join(', ')}/${ANO_CURTO}` + (comDados.length < 3 ? ' (parcial)' : '');
     } else {
       titleEl.textContent = `Ranking — ${key}`;
-      subEl.textContent = `Pontuação apenas de ${key}/${ANO_CURTO}`;
+      subEl.textContent = `Saldo de pontos apenas de ${key}/${ANO_CURTO}`;
     }
     periodFilter.querySelectorAll('.chip').forEach(c => c.classList.toggle('is-active', c.dataset.key === key));
     monthFilter.querySelectorAll('.chip').forEach(c => c.classList.toggle('is-active', c.dataset.key === key));
@@ -429,6 +453,7 @@
         <div class="stat"><div class="stat-label">Crescimento total</div><div class="stat-value" style="font-size:18px">${deltaHtml(m.varPct)}</div></div>
         <div class="stat"><div class="stat-label">Meta mínima R$ 30 mil</div><div class="stat-value">${m.abaixoMeta ? m.metaMinPct + '%' : '✓ <small>atingida</small>'}</div></div>
       </div>
+      ${penalidade(item.nome, m.mes) ? `<div class="alert">Penalidade aplicada em ${m.mes.toLowerCase()}: <strong>−${penalidade(item.nome, m.mes)} pts</strong>. Saldo do mês: <strong>${m.pontos - penalidade(item.nome, m.mes)} pts</strong>.</div>` : ''}
       ${m.abaixoMeta ? `<div class="alert">A unidade ainda não atingiu a meta mínima de R$ 30 mil no mês (${m.metaMinPct}%). Os pontos de cada seguradora são liberados quando a meta é atingida: abaixo aparece quanto cada uma <strong>valeria</strong>.</div>` : ''}
       <div class="seg-list">
         ${ouro.length ? `<div class="seg-group-title">Série Ouro · pontos em dobro</div>` + ouro.map(s => segHtml(s, m.mes, m.abaixoMeta)).join('') : ''}
@@ -501,5 +526,10 @@
   buildFilters();
   setupTooltip();
   render('geral');
+  // Penalidades ao vivo (lançadas no acesso interno): atualiza sem esperar a rodada diária.
+  if (!DATA.simulacao) fetch('/api/penalidades?ano=' + DATA.ano, { cache: 'no-store' })
+    .then(r => r.ok ? r.json() : Promise.reject())
+    .then(lista => { if (Array.isArray(lista)) { PEN = lista; render(currentKey); } })
+    .catch(() => {});
 })();
 </script>

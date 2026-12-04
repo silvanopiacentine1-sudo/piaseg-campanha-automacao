@@ -6,7 +6,7 @@ Regras (definidas pelo usuário em 2026-12-04):
   mesmo mês de 2026 naquela seguradora. Faixas iguais às de 2026:
   >20% = 5 · 1%–20% (>0) = 3 · 0% = 1 · queda = 0.
 - Série OURO (Allianz, Bradesco, HDI, Yelum, Porto Seguro, Zurich — o GRUPO inteiro:
-  Azul e Itaú Auto e Residência contam como Porto; Bradesco Saúde/Vida como Bradesco;
+  Azul e Itaú (todas as razões sociais) contam como Porto; Bradesco Saúde/Vida como Bradesco;
   HDI Seguros do Brasil como HDI) = pontos em DOBRO. Demais = série PRATA.
 - Seguradora sem venda no mesmo mês de 2026 (sem base): precisa vender no mínimo
   R$ 5.000 no mês; atingindo, ganha a pontuação máxima (5 prata / 10 ouro).
@@ -66,7 +66,7 @@ GRUPOS_SEGURADORA = [
     ('SULAMERICA', 'SulAmérica', 'prata'),
     ('MITSUI', 'Mitsui Sumitomo', 'prata'),
     ('SWISS RE', 'Swiss Re', 'prata'),
-    ('ITAU', 'Itaú', 'prata'),
+    ('ITAU', 'Porto Seguro', 'ouro'),  # Itaú inteiro soma no grupo Porto (decisão do usuário 2026-12-04)
     ('SUICA', 'Suíça', 'prata'),
     ('TOO SEGUROS', 'Too Seguros', 'prata'),
     ('BTG', 'BTG Pactual', 'prata'),
@@ -227,7 +227,25 @@ def _pct(v, casas=1):
     return None if v is None else round(v * 100, casas)
 
 
-def montar_dados_dashboard(ap, nome_exibicao, ano, ano_base, simulacao=False):
+def buscar_penalidades(url, ano):
+    """Penalidades lançadas pelo time no acesso interno (/interno), via endpoint público
+    (unidade = nome de exibição, mês, pontos). Falha de rede -> None (quem chama decide)."""
+    import json, urllib.request
+    try:
+        with urllib.request.urlopen(f'{url}?ano={ano}', timeout=20) as r:
+            dados = json.load(r)
+        return [d for d in dados if isinstance(d, dict) and d.get('pontos')]
+    except Exception as e:
+        print(f'AVISO: não consegui ler as penalidades ({e})')
+        return None
+
+
+def _pen_por(penalidades, nome, meses_display=None):
+    return sum(int(p['pontos']) for p in (penalidades or [])
+               if p['unidade'] == nome and (meses_display is None or p['mes'] in meses_display))
+
+
+def montar_dados_dashboard(ap, nome_exibicao, ano, ano_base, simulacao=False, penalidades=None):
     meses = ap['meses']
     ranking = []
     for f in ap['franqueados']:
@@ -277,6 +295,7 @@ def montar_dados_dashboard(ap, nome_exibicao, ano, ano_base, simulacao=False):
         'metaMinima': META_MINIMA,
         'metaNova': META_MINIMA_SEGURADORA_NOVA,
         'ranking': ranking,
+        'penalidades': penalidades or [],
     }
 
 
@@ -308,29 +327,33 @@ def _formatar(ws, moeda=(), pct=(), centro=()):
 OURO_FILL = PatternFill(start_color='F1DFB2', end_color='F1DFB2', fill_type='solid')
 
 
-def gerar_excel(ap, dados, out_path, ano, ano_base):
+def gerar_excel(ap, dados, out_path, ano, ano_base, penalidades=None, nome_exibicao=lambda u: u):
+    """Ranking = Saldo (Pontos − Penalidades). Penalidades vêm do acesso interno, por nome de exibição."""
     aa, ab = str(ano)[-2:], str(ano_base)[-2:]
+    pen = lambda u, meses_chave=None: _pen_por(
+        penalidades, nome_exibicao(u), None if meses_chave is None else [MES_DISPLAY[m] for m in meses_chave])
     wb = Workbook()
     wb.remove(wb.active)
 
-    def aba_ranking(titulo, chave_periodo):
+    def aba_ranking(titulo, chave_periodo, meses_chave):
         ws = wb.create_sheet(titulo)
-        _cabecalho(ws, ['Posição', 'Unidade', f'Total {ano_base}', f'Total {ano}', 'Crescimento %', 'Pontos'],
-                   [10, 32, 18, 18, 14, 10])
+        _cabecalho(ws, ['Posição', 'Unidade', f'Total {ano_base}', f'Total {ano}', 'Crescimento %', 'Pontos',
+                        'Penalidades', 'Saldo'], [10, 32, 18, 18, 14, 10, 12, 10])
         linhas = []
         for f in ap['franqueados']:
             p = f['geral'] if chave_periodo == 'geral' else f['tri'].get(chave_periodo)
             if p is not None:
-                linhas.append((f['unidade'], p))
-        linhas.sort(key=lambda x: (-x[1]['pontos'], -(x[1]['var'] if x[1]['var'] is not None else float('inf'))))
-        for i, (u, p) in enumerate(linhas, 1):
-            ws.append([f'{i}º', u, p['total_base'], p['total_atual'], p['var'], p['pontos']])
-        _formatar(ws, moeda=(3, 4), pct=(5,), centro=(1, 6))
+                pn = pen(f['unidade'], meses_chave)
+                linhas.append((f['unidade'], p, pn, p['pontos'] - pn))
+        linhas.sort(key=lambda x: (-x[3], -(x[1]['var'] if x[1]['var'] is not None else float('inf'))))
+        for i, (u, p, pn, saldo) in enumerate(linhas, 1):
+            ws.append([f'{i}º', u, p['total_base'], p['total_atual'], p['var'], p['pontos'], -pn if pn else 0, saldo])
+        _formatar(ws, moeda=(3, 4), pct=(5,), centro=(1, 6, 7, 8))
 
-    aba_ranking('Ranking Acumulado', 'geral')
+    aba_ranking('Ranking Acumulado', 'geral', None)
     for chave, lbl, ms in TRIMESTRES:
         if any(m in ap['meses'] for m in ms):
-            aba_ranking(f'Ranking {lbl}', chave)
+            aba_ranking(f'Ranking {lbl}', chave, ms)
 
     for mes in ap['meses']:
         calc = ap['por_mes'][mes]
@@ -338,13 +361,15 @@ def gerar_excel(ap, dados, out_path, ano, ano_base):
 
         ws = wb.create_sheet(f'{sufixo}{aa} Resumo')
         _cabecalho(ws, ['Posição', 'Unidade', f'Total {sufixo}/{ab}', f'Total {sufixo}/{aa}', 'Crescimento %',
-                        'Meta mínima R$ 30 mil', 'Pontos do mês'], [10, 32, 18, 18, 14, 16, 12])
-        ordem = sorted(calc.items(), key=lambda kv: (-kv[1]['pontos'],
+                        'Meta mínima R$ 30 mil', 'Pontos do mês', 'Penalidades', 'Saldo'],
+                   [10, 32, 18, 18, 14, 16, 12, 12, 10])
+        ordem = sorted(calc.items(), key=lambda kv: (-(kv[1]['pontos'] - pen(kv[0], [mes])),
                        -(kv[1]['var'] if kv[1]['var'] is not None else float('inf'))))
         for i, (u, c) in enumerate(ordem, 1):
+            pn = pen(u, [mes])
             ws.append([f'{i}º', u, c['total_base'], c['total_atual'], c['var'],
-                       'Não atingiu' if c['abaixo_meta'] else 'Atingiu', c['pontos']])
-        _formatar(ws, moeda=(3, 4), pct=(5,), centro=(1, 6, 7))
+                       'Não atingiu' if c['abaixo_meta'] else 'Atingiu', c['pontos'], -pn if pn else 0, c['pontos'] - pn])
+        _formatar(ws, moeda=(3, 4), pct=(5,), centro=(1, 6, 7, 8, 9))
 
         ws = wb.create_sheet(f'{sufixo}{aa} Seguradoras')
         _cabecalho(ws, ['Unidade', 'Seguradora', 'Série', f'Vendido {sufixo}/{ab}', f'Vendido {sufixo}/{aa}',

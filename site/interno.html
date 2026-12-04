@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Penalidades · Campanha 2027 · Acesso interno</title>
+<style>
+  :root {
+    --page: #F2F1E9; --card: #FCFBF6; --alt: #EDEBDF; --ink: #17231F; --ink2: #4C5C56; --muted: #8B978F;
+    --border: #E1DECE; --accent: #1E6F63; --accent-strong: #124F45; --tint: #D5E7E1; --neg: #B5502E;
+    --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font-family: var(--font-body); line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  .page { max-width: 980px; margin: 0 auto; padding: 40px 24px 80px; }
+  .eyebrow { text-transform: uppercase; letter-spacing: .12em; font-size: 12px; font-weight: 600; color: var(--accent); margin: 0 0 8px; }
+  h1 { font-family: var(--font-display); font-weight: 500; font-size: 36px; margin: 0 0 6px; }
+  .lede { color: var(--ink2); margin: 0 0 28px; max-width: 64ch; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px 22px; margin-bottom: 22px; box-shadow: 0 1px 2px rgba(23,35,31,.06), 0 8px 24px -12px rgba(23,35,31,.18); }
+  h2 { font-family: var(--font-display); font-weight: 600; font-size: 19px; margin: 0 0 14px; }
+  label { display: block; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 5px; }
+  input, select, textarea { width: 100%; font: inherit; font-size: 14.5px; padding: 9px 11px; border: 1px solid var(--border); border-radius: 9px; background: #fff; color: var(--ink); }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+  .grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 14px; }
+  .grid2 { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; margin-top: 14px; }
+  @media (max-width: 640px) { .grid, .grid2 { grid-template-columns: 1fr; } }
+  button { font: inherit; font-weight: 600; font-size: 14px; border-radius: 100px; padding: 9px 18px; cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: #fff; }
+  button:hover { background: var(--accent-strong); }
+  button.ghost { background: transparent; color: var(--neg); border-color: var(--border); padding: 5px 12px; font-size: 12.5px; }
+  button.ghost:hover { border-color: var(--neg); background: transparent; }
+  button:disabled { opacity: .5; cursor: wait; }
+  .row-end { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+  .msg { font-size: 13.5px; }
+  .msg.err { color: var(--neg); } .msg.ok { color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  td { padding: 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.excluida td { color: var(--muted); text-decoration: line-through; }
+  tr.excluida td:last-child { text-decoration: none; }
+  .small { font-size: 12px; color: var(--muted); }
+  .pill { display: inline-block; font-weight: 700; color: var(--neg); font-variant-numeric: tabular-nums; }
+  .totais { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tot { background: var(--alt); border: 1px solid var(--border); border-radius: 100px; padding: 5px 12px; font-size: 13px; }
+  .tot b { color: var(--neg); }
+  #app { display: none; }
+  .filtro { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+  .filtro input { max-width: 280px; }
+  .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink2); text-transform: none; letter-spacing: 0; font-weight: 500; margin: 0; }
+  .chk input { width: auto; }
+</style>
+</head>
+<body>
+<div class="page">
+  <p class="eyebrow">Acesso interno · Time Piaseg Franchising</p>
+  <h1>Penalidades da Campanha 2027</h1>
+  <p class="lede">Os pontos lançados aqui são descontados da pontuação da unidade no ranking (coluna <b>Saldo</b> = Pontos − Penalidades). Cada penalidade conta no mês informado e, portanto, no trimestre e no acumulado. O motivo fica só aqui: o painel público mostra apenas os pontos.</p>
+
+  <section class="card" id="login">
+    <h2>Entrar</h2>
+    <form id="form-login" class="grid2" style="margin-top:0">
+      <div><label for="senha">Senha de acesso interno</label><input type="password" id="senha" autocomplete="current-password" required></div>
+      <div style="display:flex;align-items:flex-end"><button type="submit">Entrar</button></div>
+    </form>
+    <p class="msg err" id="login-msg"></p>
+  </section>
+
+  <div id="app">
+    <section class="card">
+      <h2>Lançar penalidade</h2>
+      <form id="form-pen">
+        <div class="grid">
+          <div><label for="unidade">Unidade</label><input id="unidade" list="lista-unidades" placeholder="Digite ou escolha a unidade" required autocomplete="off"><datalist id="lista-unidades"></datalist></div>
+          <div><label for="mes">Mês de referência</label><select id="mes" required></select></div>
+          <div><label for="pontos">Pontos a descontar</label><input id="pontos" type="number" min="1" max="1000" step="1" required></div>
+        </div>
+        <div class="grid2">
+          <div><label for="motivo">Motivo (interno)</label><input id="motivo" maxlength="500" required placeholder="Ex.: cancelamento de apólice contabilizada"></div>
+          <div><label for="por">Lançado por</label><input id="por" maxlength="80" required placeholder="Seu nome"></div>
+        </div>
+        <div class="row-end">
+          <span class="msg" id="pen-msg"></span>
+          <button type="submit" id="btn-salvar">Lançar penalidade</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Total por unidade</h2>
+      <div class="totais" id="totais"><span class="small">Nenhuma penalidade lançada.</span></div>
+    </section>
+
+    <section class="card">
+      <h2>Penalidades lançadas</h2>
+      <div class="filtro">
+        <input id="busca" placeholder="Filtrar por unidade ou motivo">
+        <label class="chk"><input type="checkbox" id="mostrar-excluidas"> mostrar excluídas</label>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Unidade</th><th>Mês</th><th class="num">Pontos</th><th>Motivo</th><th>Lançado</th><th></th></tr></thead>
+          <tbody id="lista"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  const ANO = 2027;
+  const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  let senha = sessionStorage.getItem("camp_senha") || "";
+  let dados = [];
+
+  const $ = id => document.getElementById(id);
+  $("mes").innerHTML = MESES.map((m, i) => `<option${i === new Date().getMonth() ? " selected" : ""}>${m}</option>`).join("");
+  $("por").value = localStorage.getItem("camp_por") || "";
+
+  async function api(metodo, url, corpo) {
+    const r = await fetch(url, { method: metodo, headers: { "x-senha": senha, "Content-Type": "application/json" }, body: corpo ? JSON.stringify(corpo) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(j.erro || "erro " + r.status); e.status = r.status; throw e; }
+    return j;
+  }
+
+  async function carregar() {
+    dados = await api("GET", "/api/interno?ano=" + ANO);
+    render();
+  }
+
+  function render() {
+    const termo = $("busca").value.trim().toLowerCase();
+    const comExcl = $("mostrar-excluidas").checked;
+    const vis = dados.filter(p => (comExcl || !p.excluido_em) &&
+      (!termo || p.unidade.toLowerCase().includes(termo) || p.motivo.toLowerCase().includes(termo)));
+    $("lista").innerHTML = vis.length ? vis.map(p => `
+      <tr class="${p.excluido_em ? "excluida" : ""}">
+        <td>${esc(p.unidade)}</td>
+        <td>${esc(p.mes)}</td>
+        <td class="num"><span class="pill">−${p.pontos}</span></td>
+        <td>${esc(p.motivo)}</td>
+        <td class="small">${esc(p.lancado_por)}<br>${new Date(p.criado_em).toLocaleString("pt-BR")}${p.excluido_em ? `<br>excluída por ${esc(p.excluido_por)} em ${new Date(p.excluido_em).toLocaleString("pt-BR")}` : ""}</td>
+        <td>${p.excluido_em ? "" : `<button class="ghost" data-id="${p.id}">Excluir</button>`}</td>
+      </tr>`).join("") : `<tr><td colspan="6" class="small">Nenhuma penalidade encontrada.</td></tr>`;
+    const tot = {};
+    dados.filter(p => !p.excluido_em).forEach(p => { tot[p.unidade] = (tot[p.unidade] || 0) + p.pontos; });
+    const nomes = Object.keys(tot).sort((a, b) => tot[b] - tot[a]);
+    $("totais").innerHTML = nomes.length ? nomes.map(n => `<span class="tot">${esc(n)} <b>−${tot[n]}</b></span>`).join("") : `<span class="small">Nenhuma penalidade lançada.</span>`;
+  }
+
+  async function carregarUnidades() {
+    try {
+      const r = await fetch("unidades.json", { cache: "no-store" });
+      const lista = await r.json();
+      $("lista-unidades").innerHTML = lista.map(n => `<option value="${esc(n)}">`).join("");
+    } catch (e) { /* sem lista: digitação livre */ }
+  }
+
+  async function entrar() {
+    try {
+      await carregar();
+      $("login").style.display = "none";
+      $("app").style.display = "block";
+      carregarUnidades();
+    } catch (e) {
+      sessionStorage.removeItem("camp_senha");
+      $("login-msg").textContent = e.status === 401 ? "Senha incorreta." : "Não foi possível conectar: " + e.message;
+    }
+  }
+
+  $("form-login").addEventListener("submit", ev => {
+    ev.preventDefault();
+    senha = $("senha").value;
+    sessionStorage.setItem("camp_senha", senha);
+    entrar();
+  });
+
+  $("form-pen").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const corpo = { ano: ANO, unidade: $("unidade").value.trim(), mes: $("mes").value, pontos: parseInt($("pontos").value, 10), motivo: $("motivo").value.trim(), lancado_por: $("por").value.trim() };
+    const opcoes = [...$("lista-unidades").options].map(o => o.value);
+    if (opcoes.length && !opcoes.includes(corpo.unidade) &&
+        !confirm(`"${corpo.unidade}" não está na lista de unidades da campanha. O nome precisa ser exatamente igual ao do ranking para a penalidade contar. Lançar mesmo assim?`)) return;
+    if (!confirm(`Confirmar penalidade de −${corpo.pontos} pontos para ${corpo.unidade} em ${corpo.mes}/${ANO}?`)) return;
+    $("btn-salvar").disabled = true;
+    $("pen-msg").className = "msg"; $("pen-msg").textContent = "Salvando…";
+    try {
+      await api("POST", "/api/interno", corpo);
+      localStorage.setItem("camp_por", corpo.lancado_por);
+      $("pen-msg").className = "msg ok"; $("pen-msg").textContent = "Penalidade lançada. Já aparece no painel público.";
+      $("pontos").value = ""; $("motivo").value = "";
+      await carregar();
+    } catch (e) {
+      $("pen-msg").className = "msg err"; $("pen-msg").textContent = e.message;
+    } finally { $("btn-salvar").disabled = false; }
+  });
+
+  $("lista").addEventListener("click", async ev => {
+    const b = ev.target.closest("button[data-id]");
+    if (!b) return;
+    const p = dados.find(x => String(x.id) === b.dataset.id);
+    const por = $("por").value.trim() || prompt("Seu nome (quem está excluindo):");
+    if (!por) return;
+    if (!confirm(`Excluir a penalidade de −${p.pontos} de ${p.unidade} (${p.mes})? Ela deixa de contar no ranking (o registro fica guardado no histórico).`)) return;
+    try { await api("DELETE", `/api/interno?id=${p.id}&por=${encodeURIComponent(por)}`); await carregar(); }
+    catch (e) { alert(e.message); }
+  });
+
+  $("busca").addEventListener("input", render);
+  $("mostrar-excluidas").addEventListener("change", render);
+  if (senha) entrar();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+{ "name": "piaseg-campanha-dashboard", "private": true, "dependencies": { "postgres": "3.4.7" } }
