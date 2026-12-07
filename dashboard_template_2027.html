@@ -134,6 +134,17 @@
   .seg-foot strong { color: var(--ink-primary); font-variant-numeric: tabular-nums; }
   .pen-cell { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--negative); }
   .pen-cell.zero { color: var(--ink-muted); font-weight: 500; }
+  .pen-flag {
+    all: unset; cursor: help; display: inline-flex; align-items: center; gap: 5px;
+    font-variant-numeric: tabular-nums; font-weight: 600; color: var(--negative); border-radius: 6px;
+  }
+  .pen-flag:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .pen-flag .ico {
+    display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%;
+    font-size: 10.5px; font-weight: 700; font-style: normal;
+    background: color-mix(in srgb, var(--negative) 15%, transparent); color: var(--negative);
+  }
+  #tooltip .tip-line { display: flex; justify-content: space-between; gap: 14px; }
   .num-plain { font-variant-numeric: tabular-nums; color: var(--ink-secondary); font-weight: 600; }
   .podium-pen { font-size: 12px; color: var(--negative); margin: -8px 0 10px; font-variant-numeric: tabular-nums; }
   .legend { font-size: 12px; color: var(--ink-muted); margin-top: 14px; line-height: 1.6; }
@@ -261,6 +272,27 @@
 
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let PEN = DATA.penalidades || [];
+  function mesesDaChave(key) {
+    if (key === 'geral') return null;
+    if (key.startsWith('T')) return (DATA.trimestres.find(t => t.key === key) || { meses: [] }).meses;
+    return [key];
+  }
+  // {tipo: pontos} das penalidades da unidade no período (Propostas, Endosso, Sinistro)
+  function penalidadeTipos(nome, key) {
+    const ms = mesesDaChave(key), out = {};
+    PEN.filter(p => p.unidade === nome && (!ms || ms.includes(p.mes)))
+       .forEach(p => { const t = p.tipo || 'Outros'; out[t] = (out[t] || 0) + p.pontos; });
+    return out;
+  }
+  function tiposTexto(tipos) {
+    return ['Propostas', 'Endosso', 'Sinistro', 'Outros'].filter(t => tipos[t]).map(t => `${t} −${tipos[t]}`).join(' · ');
+  }
+  function penFlag(nome, key, pen) {
+    const tipos = penalidadeTipos(nome, key);
+    const linhas = ['Propostas', 'Endosso', 'Sinistro', 'Outros'].filter(t => tipos[t])
+      .map(t => `${t}|−${tipos[t]}`).join(';');
+    return `<button class="pen-flag" data-tip="${esc(linhas)}" aria-label="Penalidades: ${esc(tiposTexto(tipos))}">−${pen}<i class="ico" aria-hidden="true">i</i></button>`;
+  }
   function penalidade(nome, key) {
     let mesesKey;
     if (key === 'geral') mesesKey = null;
@@ -339,7 +371,7 @@
           <p class="podium-name">${nameButton(item, false)}</p>
           <p class="podium-points">${item._e.saldo}</p>
           <p class="podium-points-label">saldo de pontos</p>
-          ${item._e.pen ? `<p class="podium-pen">${item._e.pontos} pts − ${item._e.pen} de penalidade</p>` : ''}
+          ${item._e.pen ? `<p class="podium-pen" title="${esc(tiposTexto(penalidadeTipos(item.nome, currentKey)))}">${item._e.pontos} pts − ${item._e.pen} de penalidade</p>` : ''}
           <p class="podium-sub">${deltaHtml(item._e.varPct)}</p>
         </div>`).join('');
   }
@@ -359,7 +391,7 @@
           <td class="col-pos"><span class="pos-num${item._pos <= 3 ? ' top3' : ''}">${item._pos}º</span></td>
           <td class="name-cell">${nameButton(item, true)}</td>
           <td class="col-num"><span class="num-plain">${item._e.pontos}</span></td>
-          <td class="col-num"><span class="pen-cell${item._e.pen ? '' : ' zero'}">${item._e.pen ? '−' + item._e.pen : '0'}</span></td>
+          <td class="col-num">${item._e.pen ? penFlag(item.nome, key, item._e.pen) : '<span class="pen-cell zero">0</span>'}</td>
           <td class="col-num"><span class="points-pill" style="background:${pc.bg};color:${pc.fg}">${item._e.saldo}</span></td>
           <td class="col-num">${deltaHtml(item._e.varPct)}</td>
           <td class="col-trend">${sparkline(item, key)}</td>
@@ -453,7 +485,7 @@
         <div class="stat"><div class="stat-label">Crescimento total</div><div class="stat-value" style="font-size:18px">${deltaHtml(m.varPct)}</div></div>
         <div class="stat"><div class="stat-label">Meta mínima R$ 30 mil</div><div class="stat-value">${m.abaixoMeta ? m.metaMinPct + '%' : '✓ <small>atingida</small>'}</div></div>
       </div>
-      ${penalidade(item.nome, m.mes) ? `<div class="alert">Penalidade aplicada em ${m.mes.toLowerCase()}: <strong>−${penalidade(item.nome, m.mes)} pts</strong>. Saldo do mês: <strong>${m.pontos - penalidade(item.nome, m.mes)} pts</strong>.</div>` : ''}
+      ${penalidade(item.nome, m.mes) ? `<div class="alert">Penalidade aplicada em ${m.mes.toLowerCase()}: <strong>−${penalidade(item.nome, m.mes)} pts</strong> (${tiposTexto(penalidadeTipos(item.nome, m.mes))}). Saldo do mês: <strong>${m.pontos - penalidade(item.nome, m.mes)} pts</strong>.</div>` : ''}
       ${m.abaixoMeta ? `<div class="alert">A unidade ainda não atingiu a meta mínima de R$ 30 mil no mês (${m.metaMinPct}%). Os pontos de cada seguradora são liberados quando a meta é atingida: abaixo aparece quanto cada uma <strong>valeria</strong>.</div>` : ''}
       <div class="seg-list">
         ${ouro.length ? `<div class="seg-group-title">Série Ouro · pontos em dobro</div>` + ouro.map(s => segHtml(s, m.mes, m.abaixoMeta)).join('') : ''}
@@ -485,20 +517,43 @@
   document.getElementById('detail-close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
 
+  function penTipHtml(el) {
+    return `<strong>Penalidades</strong>` + el.dataset.tip.split(';').map(l => {
+      const [t, v] = l.split('|');
+      return `<div class="tip-line"><span>${esc(t)}</span><strong>${esc(v)}</strong></div>`;
+    }).join('');
+  }
+  function mostrarTipEm(el) {
+    tooltip.innerHTML = penTipHtml(el);
+    const r = el.getBoundingClientRect();
+    tooltip.style.left = (r.left + r.width / 2) + 'px';
+    tooltip.style.top = (r.top - 6) + 'px';
+    tooltip.classList.add('visible');
+  }
   function setupTooltip() {
     document.addEventListener('mouseover', e => {
+      const flag = e.target.closest('.pen-flag');
+      if (flag) { mostrarTipEm(flag); return; }
       const bar = e.target.closest('.spark-bar');
       if (!bar) return;
       tooltip.innerHTML = `<strong>${bar.dataset.mes}</strong> · ${bar.dataset.pontos} pts`;
       tooltip.classList.add('visible');
     });
+    // toque (celular) / teclado: clicar no sinal mostra o detalhe; clicar fora esconde
+    document.addEventListener('click', e => {
+      const flag = e.target.closest('.pen-flag');
+      if (flag) { mostrarTipEm(flag); return; }
+      tooltip.classList.remove('visible');
+    });
+    document.addEventListener('focusin', e => { const f = e.target.closest('.pen-flag'); if (f) mostrarTipEm(f); });
+    document.addEventListener('focusout', e => { if (e.target.closest('.pen-flag')) tooltip.classList.remove('visible'); });
     document.addEventListener('mousemove', e => {
-      if (!tooltip.classList.contains('visible')) return;
+      if (!tooltip.classList.contains('visible') || e.target.closest('.pen-flag')) return;
       tooltip.style.left = e.clientX + 'px';
       tooltip.style.top = (e.clientY - 10) + 'px';
     });
     document.addEventListener('mouseout', e => {
-      if (e.target.closest('.spark-bar')) tooltip.classList.remove('visible');
+      if (e.target.closest('.spark-bar') || e.target.closest('.pen-flag')) tooltip.classList.remove('visible');
     });
   }
 

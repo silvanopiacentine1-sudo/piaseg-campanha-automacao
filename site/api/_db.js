@@ -19,6 +19,7 @@ function garantir() {
       criado_em timestamptz not null default now(),
       excluido_em timestamptz,
       excluido_por text)`;
+    await sql`alter table campanha_penalidades add column if not exists tipo text`;
   })().catch(e => { pronto = null; throw e; });
   return pronto;
 }

@@ -1,7 +1,8 @@
 // Acesso interno (time Piaseg), protegido por senha no cabeçalho x-senha.
-// GET -> lista completa · POST {unidade, mes, pontos, motivo, lancado_por} · DELETE ?id=&por=
+// GET -> lista completa · POST {unidade, mes, tipo, pontos, motivo, lancado_por} · DELETE ?id=&por=
 const { sql, garantir, senhaOk } = require("./_db");
 
+const TIPOS = ["Propostas", "Endosso", "Sinistro"];
 const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 
 module.exports = async (req, res) => {
@@ -24,13 +25,15 @@ module.exports = async (req, res) => {
       const motivo = String(b.motivo || "").trim();
       const por = String(b.lancado_por || "").trim();
       const ano = parseInt(b.ano || "2027", 10);
+      const tipo = String(b.tipo || "");
+      if (!TIPOS.includes(tipo)) { res.status(400).json({ erro: "escolha o tipo: Propostas, Endosso ou Sinistro" }); return; }
       if (!unidade || unidade.length > 120) { res.status(400).json({ erro: "informe a unidade" }); return; }
       if (!MESES.includes(mes)) { res.status(400).json({ erro: "mês inválido" }); return; }
       if (!(pontos > 0 && pontos <= 1000)) { res.status(400).json({ erro: "pontos devem ser um número positivo" }); return; }
       if (!motivo || motivo.length > 500) { res.status(400).json({ erro: "informe o motivo" }); return; }
       if (!por || por.length > 80) { res.status(400).json({ erro: "informe quem está lançando" }); return; }
-      const r = await sql`insert into campanha_penalidades (ano, unidade, mes, pontos, motivo, lancado_por)
-        values (${ano}, ${unidade}, ${mes}, ${pontos}, ${motivo}, ${por}) returning *`;
+      const r = await sql`insert into campanha_penalidades (ano, unidade, mes, tipo, pontos, motivo, lancado_por)
+        values (${ano}, ${unidade}, ${mes}, ${tipo}, ${pontos}, ${motivo}, ${por}) returning *`;
       res.status(200).json(r[0]); return;
     }
     if (req.method === "DELETE") {
