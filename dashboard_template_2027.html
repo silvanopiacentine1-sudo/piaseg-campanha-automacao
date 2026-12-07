@@ -183,9 +183,9 @@
         <h3><span class="serie-tag ouro">Série Ouro</span> pontos em dobro</h3>
         <p>Allianz, Bradesco, HDI, Yelum, Porto Seguro e Zurich (incluindo as empresas do grupo: Azul e Itaú contam como Porto Seguro).</p>
         <table class="faixas">
-          <tr><td>Crescimento acima de 20%</td><td>+10</td></tr>
-          <tr><td>Crescimento de 1% a 20%</td><td>+6</td></tr>
-          <tr><td>Crescimento igual a 0%</td><td>+2</td></tr>
+          <tr><td>Superou 20%</td><td>+10</td></tr>
+          <tr><td>Superou 10% (até 20%)</td><td>+6</td></tr>
+          <tr><td>Base atingida (0% a 10%)</td><td>+2</td></tr>
           <tr><td>Queda</td><td>0</td></tr>
         </table>
       </div>
@@ -193,16 +193,16 @@
         <h3><span class="serie-tag prata">Série Prata</span> pontuação normal</h3>
         <p>Todas as demais seguradoras.</p>
         <table class="faixas">
-          <tr><td>Crescimento acima de 20%</td><td>+5</td></tr>
-          <tr><td>Crescimento de 1% a 20%</td><td>+3</td></tr>
-          <tr><td>Crescimento igual a 0%</td><td>+1</td></tr>
+          <tr><td>Superou 20%</td><td>+5</td></tr>
+          <tr><td>Superou 10% (até 20%)</td><td>+3</td></tr>
+          <tr><td>Base atingida (0% a 10%)</td><td>+1</td></tr>
           <tr><td>Queda</td><td>0</td></tr>
         </table>
       </div>
     </div>
     <p class="rules-note"><strong>Seguradora nova ou com venda abaixo de R$ 5.000</strong> no mesmo mês de __ANO_BASE__: vendendo no mínimo <strong>R$ 5.000</strong> no mês, ganha a pontuação máxima (+5 Prata, +10 Ouro).<br>
     Só pontuam as unidades que venderem no mínimo <strong>R$ 30.000</strong> no mês, somando todas as seguradoras.<br>
-    Apuração por trimestre (1ºT jan–mar · 2ºT abr–jun · 3ºT jul–set · 4ºT out–dez) e no acumulado do ano. Em caso de empate, vence quem teve o maior percentual de crescimento no período.<br>
+    Apuração por trimestre (1ºT jan–mar · 2ºT abr–jun · 3ºT jul–set · 4ºT out–dez) e no acumulado do ano. Em caso de empate, vence quem tiver o maior percentual de crescimento geral acumulado na campanha.<br>
     <strong>Penalidades</strong> são lançadas pela organização da campanha e descontadas dos pontos: o ranking considera o <strong>Saldo</strong> (Pontos − Penalidades).</p>
     <div id="regulamento-container"></div>
   </section>
@@ -337,8 +337,8 @@
     const arr = DATA.ranking.map(item => Object.assign({}, item, { _e: getEntry(item, key) }));
     arr.sort((a, b) => {
       if (b._e.saldo !== a._e.saldo) return b._e.saldo - a._e.saldo;
-      const av = a._e.varPct == null ? Infinity : a._e.varPct;
-      const bv = b._e.varPct == null ? Infinity : b._e.varPct;
+      const av = a.varPct == null ? Infinity : a.varPct;  // desempate: % acumulado da campanha
+      const bv = b.varPct == null ? Infinity : b.varPct;
       return bv - av;
     });
     arr.forEach((it, i) => { it._pos = i + 1; });
@@ -443,9 +443,10 @@
     }
     const escala = 150;
     const w = Math.min(100, (s.atingPct / escala) * 100);
-    const color = s.atingPct > 120 ? 'var(--accent)' : (s.atingPct > 100 ? 'var(--accent-tint-60)' : (s.atingPct === 100 ? 'var(--accent-tint-25)' : 'var(--negative)'));
+    const color = s.atingPct > 120 ? 'var(--accent)' : (s.atingPct > 110 ? 'var(--accent-tint-60)' : (s.atingPct >= 100 ? 'var(--accent-tint-25)' : 'var(--negative)'));
     return `<div class="bar"><div class="bar-fill" style="width:${w}%;background:${color}"></div>
       <span class="bar-mark" style="left:${100 / escala * 100}%" title="100%: igual a ${ANO_BASE_CURTO}"></span>
+      <span class="bar-mark" style="left:${110 / escala * 100}%" title="110%: superou 10%"></span>
       <span class="bar-mark" style="left:${120 / escala * 100}%" title="120%: faixa máxima"></span></div>`;
   }
 
@@ -491,7 +492,7 @@
         ${ouro.length ? `<div class="seg-group-title">Série Ouro · pontos em dobro</div>` + ouro.map(s => segHtml(s, m.mes, m.abaixoMeta)).join('') : ''}
         ${prata.length ? `<div class="seg-group-title">Série Prata</div>` + prata.map(s => segHtml(s, m.mes, m.abaixoMeta)).join('') : ''}
       </div>
-      <p class="legend">Atingimento = venda do mês em ${DATA.ano} ÷ venda do mesmo mês em ${DATA.anoBase}, na mesma seguradora. 100% = repetiu ${DATA.anoBase}; acima de 120% = faixa máxima de pontos. As marcas na barra indicam 100% e 120%.</p>`;
+      <p class="legend">Atingimento = venda do mês em ${DATA.ano} ÷ venda do mesmo mês em ${DATA.anoBase}, na mesma seguradora. 100% = base atingida; acima de 110% = superou 10%; acima de 120% = faixa máxima de pontos. As marcas na barra indicam 100%, 110% e 120%.</p>`;
   }
 
   function openDetail(idx) {
@@ -575,6 +576,7 @@
     document.getElementById('empty-state').innerHTML =
       `<div class="empty-state"><strong>A campanha ${DATA.ano} começa em janeiro</strong>O ranking aparece aqui assim que as primeiras vendas de ${DATA.ano} forem lançadas.</div>`;
     document.getElementById('table-section').style.display = 'none';
+    podiumEl.style.display = 'none';
     periodFilter.style.display = monthFilter.style.display = 'none';
     return;
   }

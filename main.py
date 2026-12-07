@@ -192,12 +192,22 @@ def processar_2027(service, raiz_id, regulamento_2027_local):
 
 
 def achar_regulamento_2027(service, raiz_id):
-    """Qualquer PDF na pasta raiz com '2027' no nome é o regulamento 2027."""
-    for item in drive_sync.listar_arquivos(service, raiz_id):
-        nome = item['name'].lower()
-        if nome.endswith('.pdf') and '2027' in nome:
-            return item
-    return None
+    """Regulamento 2027 = o PDF MAIS RECENTE com '2027' no nome, na pasta "Arrancada de Vendas"
+    ou em qualquer pasta compartilhada com a conta de serviço (ex.: a pasta do Marketing
+    "Campanha de Vendas/2027", se for compartilhada) — assim uma versão nova do PDF entra sozinha."""
+    candidatos = [i for i in drive_sync.listar_arquivos(service, raiz_id)
+                  if i['name'].lower().endswith('.pdf') and '2027' in i['name']]
+    try:
+        resp = service.files().list(
+            q="name contains '2027' and mimeType = 'application/pdf' and trashed = false",
+            fields='files(id, name, mimeType, modifiedTime)', pageSize=20,
+            supportsAllDrives=True, includeItemsFromAllDrives=True).execute()
+        candidatos += resp.get('files', [])
+    except Exception as e:
+        print(f'AVISO: busca ampla do regulamento 2027 falhou ({e})', file=sys.stderr)
+    if not candidatos:
+        return None
+    return max(candidatos, key=lambda i: i.get('modifiedTime', ''))
 
 
 def gerar_html_standalone(fragmento, out_path):

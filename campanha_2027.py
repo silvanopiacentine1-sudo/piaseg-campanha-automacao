@@ -4,7 +4,8 @@ da campanha 2025/2026 (montar_comparativo.py continua intocado e gera o painel a
 Regras (definidas pelo usuário em 2026-12-04):
 - Pontuação POR SEGURADORA, por franqueado, por mês: crescimento do mês 2027 vs. o
   mesmo mês de 2026 naquela seguradora. Faixas iguais às de 2026:
-  >20% = 5 · 1%–20% (>0) = 3 · 0% = 1 · queda = 0.
+  faixas do REGULAMENTO 2027 (PDF "Arrancada de Vendas 2027", 07/12/2026):
+  superou 20% = 5 · superou 10% (até 20%) = 3 · base atingida (0% a 10%) = 1 · queda = 0.
 - Série OURO (Allianz, Bradesco, HDI, Yelum, Porto Seguro, Zurich — o GRUPO inteiro:
   Azul e Itaú (todas as razões sociais) contam como Porto; Bradesco Saúde/Vida como Bradesco;
   HDI Seguros do Brasil como HDI) = pontos em DOBRO. Demais = série PRATA.
@@ -30,7 +31,7 @@ from openpyxl.styles import Font, PatternFill, Alignment
 from openpyxl.utils import get_column_letter
 
 from montar_comparativo import (
-    MESES_ORDEM, MES_DISPLAY, META_MINIMA, CRESCIMENTO_ALTO, PASTA_ARRANCADA_BASE,
+    MESES_ORDEM, MES_DISPLAY, META_MINIMA, PASTA_ARRANCADA_BASE,
     PIPELINE_DIR, detectar_meses_com_backup, construir_crosswalk_grupo_divisao,
     carregar_de_caminho, ColunaFranqueadoAusente, normalizar,
     header_fill, header_font, border, total_fill,
@@ -90,13 +91,17 @@ def grupo_seguradora(nome):
     return (primeira if primeira in SIGLAS else primeira.capitalize(), 'prata')
 
 
+FAIXA_ALTA = 0.20   # "Superou acima 20%"
+FAIXA_MEDIA = 0.10  # "Superou 10%"
+
+
 def _pontos_faixa(var):
-    if var > CRESCIMENTO_ALTO:
+    if var > FAIXA_ALTA:
         return 5
-    if var > 0:
+    if var > FAIXA_MEDIA:
         return 3
-    if var == 0:
-        return 1
+    if var >= 0:
+        return 1  # "Base atingida"
     return 0
 
 
@@ -345,11 +350,14 @@ def gerar_excel(ap, dados, out_path, ano, ano_base, penalidades=None, nome_exibi
             if p is not None:
                 pn = pen(f['unidade'], meses_chave)
                 linhas.append((f['unidade'], p, pn, p['pontos'] - pn))
-        linhas.sort(key=lambda x: (-x[3], -(x[1]['var'] if x[1]['var'] is not None else float('inf'))))
+        # desempate (regulamento): % de crescimento geral ACUMULADO da campanha, em qualquer período
+        linhas.sort(key=lambda x: (-x[3], -desempate[x[0]]))
         for i, (u, p, pn, saldo) in enumerate(linhas, 1):
             ws.append([f'{i}º', u, p['total_base'], p['total_atual'], p['var'], p['pontos'], -pn if pn else 0, saldo])
         _formatar(ws, moeda=(3, 4), pct=(5,), centro=(1, 6, 7, 8))
 
+    desempate = {f['unidade']: (f['geral']['var'] if f['geral']['var'] is not None else float('inf'))
+                 for f in ap['franqueados']}
     aba_ranking('Ranking Acumulado', 'geral', None)
     for chave, lbl, ms in TRIMESTRES:
         if any(m in ap['meses'] for m in ms):
@@ -364,7 +372,7 @@ def gerar_excel(ap, dados, out_path, ano, ano_base, penalidades=None, nome_exibi
                         'Meta mínima R$ 30 mil', 'Pontos do mês', 'Penalidades', 'Saldo'],
                    [10, 32, 18, 18, 14, 16, 12, 12, 10])
         ordem = sorted(calc.items(), key=lambda kv: (-(kv[1]['pontos'] - pen(kv[0], [mes])),
-                       -(kv[1]['var'] if kv[1]['var'] is not None else float('inf'))))
+                       -desempate.get(kv[0], float('inf'))))
         for i, (u, c) in enumerate(ordem, 1):
             pn = pen(u, [mes])
             ws.append([f'{i}º', u, c['total_base'], c['total_atual'], c['var'],
